@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "AeroAlgae Dashboard"
+version = "1.0.0"
+id = "artifacts/aeroalgae"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23119
+
+[services.development]
+run = "pnpm --filter @workspace/aeroalgae run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/aeroalgae", "run", "build" ]
+publicDir = "artifacts/aeroalgae/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23119"
+BASE_PATH = "/"
