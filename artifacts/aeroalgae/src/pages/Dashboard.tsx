@@ -1,15 +1,12 @@
 import { useReactorSimulation } from "@/hooks/useReactorSimulation";
 import { useGetReactorSummary, getGetReactorSummaryQueryKey } from "@workspace/api-client-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-import { motion, AnimatePresence } from "framer-motion";
 import { Slider } from "@/components/ui/slider";
-import { Badge } from "@/components/ui/badge";
-import { Activity, Wind, Droplets, Thermometer, Zap, Waves } from "lucide-react";
 
 function formatMg(mg: number): string {
-  if (mg >= 1_000_000) return `${(mg / 1_000_000).toFixed(2)}kg`;
-  if (mg >= 1000) return `${(mg / 1000).toFixed(2)}g`;
-  return `${mg.toFixed(1)}mg`;
+  if (mg >= 1_000_000) return `${(mg / 1_000_000).toFixed(2)} kg`;
+  if (mg >= 1000) return `${(mg / 1000).toFixed(2)} g`;
+  return `${mg.toFixed(1)} mg`;
 }
 
 function formatSeconds(s: number): string {
@@ -30,226 +27,199 @@ export default function Dashboard() {
   const phWarning = sim.pH > 10.5;
 
   return (
-    <div className="p-4 space-y-4 max-w-2xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-foreground tracking-tight">Mithra Maram</h1>
-          <p className="text-xs text-muted-foreground">40L Spirulina Bioreactor — Simulation Mode</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="relative flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
+    <div className="p-5 space-y-5 max-w-3xl">
+      {/* Page title */}
+      <div className="border-b border-slate-200 pb-3">
+        <h1 className="text-sm font-semibold tracking-[0.06em] text-foreground uppercase">
+          40 L Spirulina Photobioreactor — Simulation Mode
+        </h1>
+        <p className="text-[10px] text-muted-foreground mt-0.5 tracking-wide">
+          Real-time digital twin. All values computed from biological rate equations.
+        </p>
+      </div>
+
+      {/* Alert Banner */}
+      {phWarning && (
+        <div className="border border-red-300 bg-red-50 px-4 py-2.5 flex items-center gap-3">
+          <div className="h-2 w-2 rounded-full bg-red-500" />
+          <span className="text-xs font-semibold text-red-700 tracking-wide uppercase">
+            Alert — High Alkalinity Detected (pH {sim.pH.toFixed(2)}) — Risk of Culture Lysis
           </span>
-          <span className="text-xs text-primary font-medium">LIVE</span>
         </div>
-      </div>
+      )}
 
-      {/* System Health Banner */}
-      <AnimatePresence>
-        {phWarning && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="bg-orange-500/20 border border-orange-500/40 rounded-lg px-4 py-2 flex items-center gap-2"
-          >
-            <Thermometer className="h-4 w-4 text-orange-400 animate-pulse" />
-            <span className="text-orange-300 text-sm font-medium">DANGER: High Alkalinity — Risk of Lysis</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Metrics Grid */}
-      <div className="grid grid-cols-2 gap-3">
-        {/* Biomass */}
-        <motion.div
-          className="bg-card border border-card-border rounded-xl p-4"
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-        >
-          <div className="flex items-center gap-2 mb-1">
-            <Activity className="h-4 w-4 text-emerald-400" />
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">Biomass</span>
-          </div>
-          <div className="font-mono text-2xl font-bold text-emerald-400">
-            {sim.biomassGl.toFixed(4)}
-          </div>
-          <div className="text-xs text-muted-foreground">g/L</div>
-          <div className="mt-2 h-1.5 bg-muted rounded-full overflow-hidden">
-            <motion.div
-              className="h-full bg-emerald-500 rounded-full"
-              animate={{ width: `${(sim.biomassGl / 1.5) * 100}%` }}
-              transition={{ type: "spring", stiffness: 60 }}
-            />
-          </div>
-          <div className="text-xs text-muted-foreground mt-1">{sim.totalBiomassG.toFixed(1)}g total</div>
-        </motion.div>
-
-        {/* pH */}
-        <motion.div
-          className={`bg-card border rounded-xl p-4 ${phWarning ? "border-orange-500/50" : "border-card-border"}`}
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-        >
-          <div className="flex items-center gap-2 mb-1">
-            <Droplets className="h-4 w-4 text-cyan-400" />
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">pH</span>
-          </div>
-          <div className={`font-mono text-2xl font-bold ${phWarning ? "text-orange-400" : "text-cyan-400"}`}>
-            {sim.pH.toFixed(2)}
-          </div>
-          <div className="text-xs text-muted-foreground">sodium bicarbonate buffered</div>
-          <Badge
-            variant="outline"
-            className={`mt-2 text-xs ${phWarning ? "border-orange-500/50 text-orange-400" : "border-emerald-500/30 text-emerald-400"}`}
-          >
-            {phWarning ? "HIGH ALKALINITY" : "OPTIMAL 9.2–10.5"}
-          </Badge>
-        </motion.div>
-
-        {/* CO2 */}
-        <motion.div
-          className="bg-card border border-card-border rounded-xl p-4"
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-        >
-          <div className="flex items-center gap-2 mb-1">
-            <Wind className="h-4 w-4 text-violet-400" />
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">CO2 Captured</span>
-          </div>
-          <motion.div
-            key={Math.floor(sim.cumulativeCO2Mg)}
-            initial={{ opacity: 0.7 }}
-            animate={{ opacity: 1 }}
-            className="font-mono text-2xl font-bold text-violet-400"
-          >
-            {formatMg(sim.cumulativeCO2Mg)}
-          </motion.div>
-          <div className="text-xs text-muted-foreground">cumulative sequestered</div>
-        </motion.div>
-
-        {/* O2 */}
-        <motion.div
-          className="bg-card border border-card-border rounded-xl p-4"
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-        >
-          <div className="flex items-center gap-2 mb-1">
-            <Waves className="h-4 w-4 text-sky-400" />
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">O2 Released</span>
-          </div>
-          <motion.div
-            key={Math.floor(sim.cumulativeO2Mg)}
-            initial={{ opacity: 0.7 }}
-            animate={{ opacity: 1 }}
-            className="font-mono text-2xl font-bold text-sky-400"
-          >
-            {formatMg(sim.cumulativeO2Mg)}
-          </motion.div>
-          <div className="text-xs text-muted-foreground">into atmosphere</div>
-        </motion.div>
-      </div>
-
-      {/* Uptime */}
-      <div className="bg-card border border-card-border rounded-xl p-3 flex items-center justify-between">
-        <span className="text-xs text-muted-foreground">Session Uptime</span>
-        <span className="font-mono text-sm text-foreground">{formatSeconds(sim.elapsedSeconds)}</span>
+      {/* Status Ledger */}
+      <div className="border border-slate-200">
+        <div className="inst-header">
+          Real-Time Bioreactor Status
+        </div>
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="bg-slate-50 border-b border-slate-200">
+              <th className="text-left px-4 py-2 text-[10px] tracking-[0.14em] uppercase text-muted-foreground font-medium w-1/2">Parameter</th>
+              <th className="text-left px-4 py-2 text-[10px] tracking-[0.14em] uppercase text-muted-foreground font-medium">Value</th>
+              <th className="text-left px-4 py-2 text-[10px] tracking-[0.14em] uppercase text-muted-foreground font-medium">Unit / Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            <tr>
+              <td className="px-4 py-3 text-muted-foreground tracking-wide">Biomass Density</td>
+              <td className="px-4 py-3 font-mono font-bold text-primary text-sm">{sim.biomassGl.toFixed(4)}</td>
+              <td className="px-4 py-3 text-muted-foreground">
+                g/L
+                <span className={`ml-3 inline-block px-1.5 py-0.5 text-[9px] tracking-wider uppercase font-medium ${sim.biomassGl >= 0.8 ? "bg-green-100 text-green-700 border border-green-200" : "bg-slate-100 text-slate-600 border border-slate-200"}`}>
+                  {sim.biomassGl >= 0.8 ? "Harvest Ready" : "Growing"}
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <td className="px-4 py-3 text-muted-foreground tracking-wide">Total Biomass in Vessel</td>
+              <td className="px-4 py-3 font-mono font-bold text-foreground text-sm">{sim.totalBiomassG.toFixed(1)}</td>
+              <td className="px-4 py-3 text-muted-foreground">g (40L vessel)</td>
+            </tr>
+            <tr className={phWarning ? "bg-red-50" : ""}>
+              <td className="px-4 py-3 text-muted-foreground tracking-wide">Culture pH</td>
+              <td className={`px-4 py-3 font-mono font-bold text-sm ${phWarning ? "text-red-600" : "text-foreground"}`}>{sim.pH.toFixed(2)}</td>
+              <td className="px-4 py-3 text-muted-foreground">
+                <span className={`inline-block px-1.5 py-0.5 text-[9px] tracking-wider uppercase font-medium border ${phWarning ? "bg-red-100 text-red-700 border-red-200" : "bg-green-100 text-green-700 border-green-200"}`}>
+                  {phWarning ? "High Alkalinity" : "Optimal 9.2 – 10.5"}
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <td className="px-4 py-3 text-muted-foreground tracking-wide">CO₂ Sequestered (cum.)</td>
+              <td className="px-4 py-3 font-mono font-bold text-foreground text-sm">{formatMg(sim.cumulativeCO2Mg)}</td>
+              <td className="px-4 py-3 text-muted-foreground">cumulative, this session</td>
+            </tr>
+            <tr>
+              <td className="px-4 py-3 text-muted-foreground tracking-wide">O₂ Released (cum.)</td>
+              <td className="px-4 py-3 font-mono font-bold text-foreground text-sm">{formatMg(sim.cumulativeO2Mg)}</td>
+              <td className="px-4 py-3 text-muted-foreground">released to atmosphere</td>
+            </tr>
+            <tr>
+              <td className="px-4 py-3 text-muted-foreground tracking-wide">Session Uptime</td>
+              <td className="px-4 py-3 font-mono font-bold text-foreground text-sm">{formatSeconds(sim.elapsedSeconds)}</td>
+              <td className="px-4 py-3 text-muted-foreground">since simulation start</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       {/* CO2 Chart */}
-      <div className="bg-card border border-card-border rounded-xl p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <Activity className="h-4 w-4 text-violet-400" />
-          <span className="text-sm font-medium text-foreground">CO2 Sequestration vs Time</span>
-          <span className="ml-auto text-xs text-muted-foreground">last 60s</span>
+      <div className="border border-slate-200">
+        <div className="inst-header flex items-center justify-between">
+          <span>CO₂ Sequestration Rate — Last 60 Seconds</span>
+          <span className="font-mono text-blue-200 text-[9px]">mg / tick</span>
         </div>
-        <ResponsiveContainer width="100%" height={160}>
-          <LineChart data={sim.co2History} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(240 10% 15%)" />
-            <XAxis dataKey="time" hide />
-            <YAxis tick={{ fontSize: 10, fill: "hsl(240 10% 60%)" }} tickFormatter={(v) => formatMg(v)} />
-            <Tooltip
-              contentStyle={{ background: "hsl(240 10% 6%)", border: "1px solid hsl(240 10% 15%)", borderRadius: "8px" }}
-              labelStyle={{ color: "hsl(240 10% 60%)", fontSize: 11 }}
-              itemStyle={{ color: "#a78bfa", fontSize: 11 }}
-              formatter={(v: number) => [formatMg(v), "CO2"]}
-            />
-            <Line
-              type="monotone"
-              dataKey="value"
-              stroke="#a78bfa"
-              strokeWidth={2}
-              dot={false}
-              isAnimationActive={false}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Controls */}
-      <div className="bg-card border border-card-border rounded-xl p-4 space-y-5">
-        <div className="flex items-center gap-2">
-          <Zap className="h-4 w-4 text-yellow-400" />
-          <span className="text-sm font-medium text-foreground">Reactor Controls</span>
-        </div>
-
-        <div className="space-y-1">
-          <div className="flex justify-between text-xs">
-            <span className="text-muted-foreground">LED Brightness</span>
-            <span className="font-mono text-yellow-400">{sim.ledBrightness}%</span>
-          </div>
-          <Slider
-            value={[sim.ledBrightness]}
-            min={0}
-            max={100}
-            step={1}
-            onValueChange={([v]) => sim.setLedBrightness(v)}
-            className="[&_[role=slider]]:bg-yellow-400 [&_[role=slider]]:border-yellow-400"
-          />
-          <p className="text-xs text-muted-foreground">
-            {sim.ledBrightness < 40 ? "Low — growth significantly throttled" : sim.ledBrightness < 70 ? "Moderate — steady growth" : "High — peak photosynthesis"}
-          </p>
-        </div>
-
-        <div className="space-y-1">
-          <div className="flex justify-between text-xs">
-            <span className="text-muted-foreground">Pump Flow Rate</span>
-            <span className="font-mono text-cyan-400">{sim.pumpFlowRate}%</span>
-          </div>
-          <Slider
-            value={[sim.pumpFlowRate]}
-            min={0}
-            max={100}
-            step={1}
-            onValueChange={([v]) => sim.setPumpFlowRate(v)}
-            className="[&_[role=slider]]:bg-cyan-400 [&_[role=slider]]:border-cyan-400"
-          />
-          <p className="text-xs text-muted-foreground">
-            {sim.pumpFlowRate < 40 ? "Too low — risk of cell sedimentation" : sim.pumpFlowRate < 80 ? "Optimal airlift circulation" : "High flow — check for shear stress"}
-          </p>
+        <div className="bg-white p-4">
+          <ResponsiveContainer width="100%" height={150}>
+            <LineChart data={sim.co2History} margin={{ top: 4, right: 8, left: -10, bottom: 4 }}>
+              <CartesianGrid stroke="#e2e8f0" strokeDasharray="" vertical={false} />
+              <XAxis dataKey="time" hide />
+              <YAxis
+                tick={{ fontSize: 9, fill: "#94a3b8", fontFamily: "monospace" }}
+                tickFormatter={(v) => formatMg(v)}
+                tickLine={false}
+                axisLine={false}
+              />
+              <Tooltip
+                contentStyle={{
+                  background: "#fff",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 1,
+                  fontSize: 10,
+                  boxShadow: "none",
+                  fontFamily: "monospace",
+                }}
+                labelStyle={{ color: "#64748b" }}
+                itemStyle={{ color: "#1b4d3e", fontFamily: "monospace" }}
+                formatter={(v: number) => [formatMg(v), "CO₂"]}
+              />
+              <Line
+                type="monotone"
+                dataKey="value"
+                stroke="#1b4d3e"
+                strokeWidth={1.5}
+                dot={false}
+                isAnimationActive={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
         </div>
       </div>
 
-      {/* All-time stats */}
+      {/* Reactor Controls */}
+      <div className="border border-slate-200">
+        <div className="inst-header">Operator Controls</div>
+        <div className="bg-white p-4 space-y-5">
+          <div className="space-y-2">
+            <div className="flex justify-between items-baseline">
+              <label className="text-[10px] tracking-[0.14em] uppercase text-muted-foreground font-medium">
+                LED Photon Flux — Illumination Intensity
+              </label>
+              <span className="font-mono text-sm font-bold text-foreground">{sim.ledBrightness}%</span>
+            </div>
+            <Slider
+              value={[sim.ledBrightness]}
+              min={0}
+              max={100}
+              step={1}
+              onValueChange={([v]) => sim.setLedBrightness(v)}
+            />
+            <p className="text-[10px] text-muted-foreground">
+              {sim.ledBrightness < 40
+                ? "Sub-optimal — photosynthesis significantly throttled. Growth rate reduced."
+                : sim.ledBrightness < 70
+                ? "Moderate — steady exponential growth phase."
+                : "High intensity — peak photosynthesis. Monitor temperature for heat stress."}
+            </p>
+          </div>
+
+          <div className="border-t border-slate-100 pt-4 space-y-2">
+            <div className="flex justify-between items-baseline">
+              <label className="text-[10px] tracking-[0.14em] uppercase text-muted-foreground font-medium">
+                Airlift Pump — Circulation Flow Rate
+              </label>
+              <span className="font-mono text-sm font-bold text-foreground">{sim.pumpFlowRate}%</span>
+            </div>
+            <Slider
+              value={[sim.pumpFlowRate]}
+              min={0}
+              max={100}
+              step={1}
+              onValueChange={([v]) => sim.setPumpFlowRate(v)}
+            />
+            <p className="text-[10px] text-muted-foreground">
+              {sim.pumpFlowRate < 40
+                ? "Warning — insufficient mixing. Risk of cell sedimentation and light gradient collapse."
+                : sim.pumpFlowRate < 80
+                ? "Optimal airlift circulation. CO₂ distribution and pH homogeneity maintained."
+                : "High flow rate — verify shear stress tolerance. Monitor cell viability."}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* All-Time Records */}
       {summary && (
-        <div className="bg-card border border-card-border rounded-xl p-4">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">All-Time Records</p>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div>
-              <div className="font-mono text-sm font-bold text-emerald-400">{summary.peakBiomassGl.toFixed(3)}</div>
-              <div className="text-xs text-muted-foreground">Peak g/L</div>
-            </div>
-            <div>
-              <div className="font-mono text-sm font-bold text-violet-400">{formatMg(summary.totalCO2SequesteredMg)}</div>
-              <div className="text-xs text-muted-foreground">Total CO2</div>
-            </div>
-            <div>
-              <div className="font-mono text-sm font-bold text-cyan-400">{summary.sessionCount}</div>
-              <div className="text-xs text-muted-foreground">Sessions</div>
-            </div>
-          </div>
+        <div className="border border-slate-200">
+          <div className="inst-header">Cumulative Session Records</div>
+          <table className="w-full text-xs">
+            <tbody className="divide-y divide-slate-100">
+              <tr>
+                <td className="px-4 py-2.5 text-muted-foreground">Peak Biomass Density Achieved</td>
+                <td className="px-4 py-2.5 font-mono font-bold text-primary">{summary.peakBiomassGl.toFixed(3)} g/L</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2.5 text-muted-foreground">Total CO₂ Sequestered (all sessions)</td>
+                <td className="px-4 py-2.5 font-mono font-bold text-foreground">{formatMg(summary.totalCO2SequesteredMg)}</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2.5 text-muted-foreground">Total Sessions Recorded</td>
+                <td className="px-4 py-2.5 font-mono font-bold text-foreground">{summary.sessionCount}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       )}
     </div>

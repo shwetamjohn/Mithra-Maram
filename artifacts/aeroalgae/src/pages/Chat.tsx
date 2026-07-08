@@ -6,14 +6,22 @@ import {
 } from "@workspace/api-client-react";
 import { useReactorSimulation } from "@/hooks/useReactorSimulation";
 import { useQueryClient } from "@tanstack/react-query";
-import { motion, AnimatePresence } from "framer-motion";
-import { Send, Bot, User, Cpu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Send } from "lucide-react";
 
-const WELCOME_MESSAGE = `Hello! I'm the Mithra Maram Algae Whisperer — your senior bioprocess engineer specialising in Spirulina cultivation, photobioreactor dynamics, and carbon sequestration. I have live access to your reactor's telemetry right now.
+const WELCOME_MESSAGE = `MITHRA MARAM ALGAE WHISPERER — Senior Bioprocess Engineering Consultant
 
-Ask me anything: reactor health, pH dynamics, CO2 fixation chemistry, harvest timing, nutrient management, or how to scale commercially. What would you like to explore?`;
+I have direct access to your reactor's live telemetry. I specialise in Spirulina cultivation, photobioreactor dynamics, and biological carbon sequestration.
+
+Enquire about: reactor health, pH buffer chemistry, CO₂ fixation kinetics, harvest timing, nutrient management, or commercial scaling strategy.`;
+
+const SUGGESTED = [
+  "Is my reactor healthy?",
+  "What is my CO₂ capture rate?",
+  "When should I harvest?",
+  "Explain the pH buffer dynamics",
+];
 
 export default function Chat() {
   const [input, setInput] = useState("");
@@ -35,7 +43,6 @@ export default function Chat() {
     if (!input.trim() || sendMessage.isPending) return;
     const msg = input.trim();
     setInput("");
-
     sendMessage.mutate(
       {
         data: {
@@ -61,104 +68,84 @@ export default function Chat() {
   const messages = history ?? [];
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8rem)] max-w-2xl mx-auto">
+    <div className="flex flex-col h-[calc(100vh-6rem)] max-w-3xl">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-border flex items-center gap-3">
-        <div className="h-8 w-8 rounded-full bg-emerald-950 border border-emerald-500/30 flex items-center justify-center">
-          <Bot className="h-4 w-4 text-emerald-400" />
-        </div>
+      <div className="px-5 py-3 border-b border-slate-200 bg-white flex items-center justify-between flex-shrink-0">
         <div>
-          <h1 className="text-sm font-bold text-foreground">Algae Whisperer</h1>
-          <p className="text-xs text-muted-foreground">AI Bioprocess Expert · pH {sim.pH.toFixed(2)} · {sim.biomassGl.toFixed(3)} g/L live</p>
+          <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium">Mithra Maram</p>
+          <h1 className="text-sm font-semibold text-foreground">Algae Whisperer — Bioprocess Consultation</h1>
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
-          <Cpu className="h-3 w-3 text-emerald-400" />
-          <span className="text-xs text-emerald-400">Context-Aware</span>
+        <div className="text-right">
+          <p className="text-[10px] text-muted-foreground font-mono">pH {sim.pH.toFixed(2)}</p>
+          <p className="text-[10px] text-muted-foreground font-mono">{sim.biomassGl.toFixed(3)} g/L</p>
         </div>
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto bg-background p-4 space-y-3">
         {/* Welcome */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex gap-3"
-        >
-          <div className="h-7 w-7 rounded-full bg-emerald-950 border border-emerald-500/30 flex-shrink-0 flex items-center justify-center mt-0.5">
-            <Bot className="h-3.5 w-3.5 text-emerald-400" />
+        <div className="border border-slate-200 bg-white">
+          <div className="px-3 py-1.5 bg-[#0f2c59] flex items-center gap-2">
+            <div className="h-1.5 w-1.5 rounded-full bg-green-400" />
+            <span className="text-[9px] tracking-[0.18em] uppercase text-blue-200 font-medium">System Message</span>
           </div>
-          <div className="bg-card border border-emerald-500/10 rounded-2xl rounded-tl-sm px-4 py-3 max-w-[85%]">
-            <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">{WELCOME_MESSAGE}</p>
+          <div className="px-4 py-3">
+            <pre className="text-[11px] text-muted-foreground leading-relaxed whitespace-pre-wrap font-sans">{WELCOME_MESSAGE}</pre>
           </div>
-        </motion.div>
+        </div>
 
         {isLoading ? (
-          <div className="space-y-4">
-            {[1, 2].map((i) => (
-              <div key={i} className="h-12 bg-muted rounded-xl animate-pulse" />
-            ))}
+          <div className="space-y-2">
+            {[1, 2].map((i) => <div key={i} className="h-12 bg-slate-100 animate-pulse" />)}
           </div>
         ) : (
           messages.map((msg) => (
-            <motion.div
+            <div
               key={msg.id}
-              initial={{ opacity: 0, y: 5 }}
-              animate={{ opacity: 1, y: 0 }}
-              className={`flex gap-3 ${msg.role === "user" ? "flex-row-reverse" : ""}`}
+              className={`border border-slate-200 bg-white ${msg.role === "user" ? "ml-8" : "mr-8"}`}
             >
-              <div className={`h-7 w-7 rounded-full flex-shrink-0 flex items-center justify-center mt-0.5 ${msg.role === "user" ? "bg-cyan-950 border border-cyan-500/30" : "bg-emerald-950 border border-emerald-500/30"}`}>
-                {msg.role === "user"
-                  ? <User className="h-3.5 w-3.5 text-cyan-400" />
-                  : <Bot className="h-3.5 w-3.5 text-emerald-400" />
-                }
+              <div className={`px-3 py-1.5 flex items-center gap-2 border-b border-slate-100 ${msg.role === "user" ? "bg-slate-50" : "bg-[#f0f4f0]"}`}>
+                <span className="text-[9px] tracking-[0.18em] uppercase text-muted-foreground font-medium">
+                  {msg.role === "user" ? "Operator Query" : "Algae Whisperer"}
+                </span>
               </div>
-              <div className={`max-w-[85%] rounded-2xl px-4 py-3 ${msg.role === "user" ? "bg-cyan-950/50 border border-cyan-500/20 rounded-tr-sm" : "bg-card border border-emerald-500/10 rounded-tl-sm"}`}>
-                <p className="text-sm text-foreground leading-relaxed">{msg.message}</p>
+              <div className="px-4 py-3">
+                <p className="text-xs text-foreground leading-relaxed">{msg.message}</p>
               </div>
-            </motion.div>
+            </div>
           ))
         )}
 
         {/* Typing indicator */}
-        <AnimatePresence>
-          {sendMessage.isPending && (
-            <motion.div
-              initial={{ opacity: 0, y: 5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="flex gap-3"
-            >
-              <div className="h-7 w-7 rounded-full bg-emerald-950 border border-emerald-500/30 flex-shrink-0 flex items-center justify-center">
-                <Bot className="h-3.5 w-3.5 text-emerald-400" />
-              </div>
-              <div className="bg-card border border-emerald-500/10 rounded-2xl rounded-tl-sm px-4 py-3">
-                <div className="flex gap-1 items-center h-4">
-                  {[0, 1, 2].map((i) => (
-                    <motion.div
-                      key={i}
-                      className="h-1.5 w-1.5 rounded-full bg-emerald-400"
-                      animate={{ opacity: [0.3, 1, 0.3] }}
-                      transition={{ duration: 1, delay: i * 0.2, repeat: Infinity }}
-                    />
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {sendMessage.isPending && (
+          <div className="border border-slate-200 bg-white mr-8">
+            <div className="px-3 py-1.5 border-b border-slate-100 bg-[#f0f4f0]">
+              <span className="text-[9px] tracking-[0.18em] uppercase text-muted-foreground font-medium">Algae Whisperer</span>
+            </div>
+            <div className="px-4 py-3 flex gap-1 items-center">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-pulse"
+                  style={{ animationDelay: `${i * 150}ms` }}
+                />
+              ))}
+              <span className="text-[10px] text-muted-foreground ml-2">Processing query...</span>
+            </div>
+          </div>
+        )}
 
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Suggested questions */}
+      {/* Suggested queries */}
       {messages.length === 0 && !isLoading && (
-        <div className="px-4 py-2 flex gap-2 overflow-x-auto no-scrollbar">
-          {["Is my reactor healthy?", "What's my CO2 capture rate?", "When should I harvest?", "Explain the pH dynamics"].map((q) => (
+        <div className="px-4 py-2 bg-slate-50 border-t border-slate-200 flex gap-2 overflow-x-auto no-scrollbar flex-shrink-0">
+          {SUGGESTED.map((q) => (
             <button
               key={q}
               onClick={() => setInput(q)}
-              className="text-xs text-muted-foreground border border-border rounded-full px-3 py-1.5 whitespace-nowrap hover:border-emerald-500/30 hover:text-emerald-400 transition-colors flex-shrink-0"
+              className="text-[10px] tracking-wide text-muted-foreground border border-slate-300 px-3 py-1.5 whitespace-nowrap hover:bg-white hover:border-primary hover:text-primary transition-colors flex-shrink-0"
             >
               {q}
             </button>
@@ -167,21 +154,20 @@ export default function Chat() {
       )}
 
       {/* Input */}
-      <div className="p-4 border-t border-border">
+      <div className="p-4 border-t border-slate-200 bg-white flex-shrink-0">
         <div className="flex gap-2">
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
-            placeholder="Ask about your reactor..."
-            className="flex-1 text-sm"
+            placeholder="Submit query to Algae Whisperer..."
+            className="flex-1 text-sm rounded-none border-slate-300"
             disabled={sendMessage.isPending}
           />
           <Button
             onClick={handleSend}
             disabled={!input.trim() || sendMessage.isPending}
-            size="icon"
-            className="bg-emerald-600 hover:bg-emerald-500 text-black"
+            className="rounded-none bg-[#0f2c59] hover:bg-[#1a3a6e] text-white px-3"
           >
             <Send className="h-4 w-4" />
           </Button>

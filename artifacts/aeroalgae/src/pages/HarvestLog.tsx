@@ -1,15 +1,10 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { motion, AnimatePresence } from "framer-motion";
 import { useReactorSimulation } from "@/hooks/useReactorSimulation";
-import { FlaskConical, TrendingUp, Droplets, Zap, Plus, CheckCircle, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
-import { Skeleton } from "@/components/ui/skeleton";
 
-// Spirulina yield constants (mirrored from backend)
 const DRY_WEIGHT_EFFICIENCY = 0.92;
 const PROTEIN_FRACTION = 0.65;
 const PHYCOCYANIN_FRACTION = 0.15;
@@ -22,8 +17,8 @@ function calcYield(biomassGl: number, volumeL: number) {
     dryWeightG: dry,
     proteinG: dry * PROTEIN_FRACTION,
     phycocyaninMg: dry * PHYCOCYANIN_FRACTION * 1000,
-    caloriesKcal: dry * 2.9, // ~290 kcal/100g
-    marketValueUsd: (dry / 1000) * 25, // $25/kg retail
+    caloriesKcal: dry * 2.9,
+    marketValueUsd: (dry / 1000) * 25,
   };
 }
 
@@ -31,31 +26,19 @@ function fmt(n: number, d = 1) {
   return n.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
-function StatCard({ label, value, unit, color }: { label: string; value: string; unit: string; color: string }) {
-  return (
-    <div className="bg-card border border-card-border rounded-xl p-4">
-      <p className="text-xs text-muted-foreground mb-1">{label}</p>
-      <p className={`font-mono text-xl font-bold ${color}`}>{value}</p>
-      <p className="text-xs text-muted-foreground">{unit}</p>
-    </div>
-  );
-}
-
 export default function HarvestLog() {
   const sim = useReactorSimulation();
-  const queryClient = useQueryClient();
 
   const [userName, setUserName] = useState("Cultivator");
   const [volumeL, setVolumeL] = useState(10);
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [savedMsg, setSavedMsg] = useState("");
   const [harvests, setHarvests] = useState<any[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [loadingHarvests, setLoadingHarvests] = useState(true);
-  const [expanded, setExpanded] = useState<number | null>(null);
+  const [expandedId, setExpandedId] = useState<number | null>(null);
 
-  // Fetch harvests on mount
   useState(() => {
     fetch("/api/harvests")
       .then((r) => r.json())
@@ -86,11 +69,10 @@ export default function HarvestLog() {
       if (!res.ok) throw new Error("failed");
       const record = await res.json();
       setHarvests((prev) => [record, ...prev]);
-      setSaved(true);
+      setSavedMsg(`Harvest logged — ${fmt(record.dryWeightG)}g dry weight recorded.`);
       setNotes("");
-      // Refresh stats
       fetch("/api/harvests/stats").then((r) => r.json()).then(setStats).catch(() => {});
-      setTimeout(() => setSaved(false), 3000);
+      setTimeout(() => setSavedMsg(""), 5000);
     } catch {
     } finally {
       setSaving(false);
@@ -98,215 +80,253 @@ export default function HarvestLog() {
   }
 
   return (
-    <div className="p-4 space-y-5 max-w-2xl mx-auto">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-bold text-foreground tracking-tight flex items-center gap-2">
-          <FlaskConical className="h-5 w-5 text-primary" />
-          Harvest Log
+    <div className="p-5 space-y-5 max-w-3xl">
+      {/* Page title */}
+      <div className="border-b border-slate-200 pb-3">
+        <h1 className="text-sm font-semibold tracking-[0.06em] text-foreground uppercase">
+          Harvest Register
         </h1>
-        <p className="text-xs text-muted-foreground mt-1">Record harvests, track cumulative yield, protein, and phycocyanin production.</p>
+        <p className="text-[10px] text-muted-foreground mt-0.5 tracking-wide">
+          Record harvest events, track cumulative biomass production, and calculate nutritional yield metrics.
+        </p>
       </div>
 
-      {/* Harvest readiness banner */}
-      <div className={`rounded-xl px-4 py-3 border flex items-center gap-3 ${atGoodDensity ? "bg-green-50 border-green-200" : "bg-amber-50 border-amber-200"}`}>
-        <div className={`h-2 w-2 rounded-full ${atGoodDensity ? "bg-green-500" : "bg-amber-400"}`} />
-        <div>
-          <p className={`text-sm font-medium ${atGoodDensity ? "text-green-700" : "text-amber-700"}`}>
-            {atGoodDensity ? "Ready to harvest" : "Not ready yet"}
-          </p>
-          <p className={`text-xs ${atGoodDensity ? "text-green-600" : "text-amber-600"}`}>
-            Current density: {sim.biomassGl.toFixed(4)} g/L — {atGoodDensity ? "above 0.8 g/L minimum" : `needs ${(0.8 - sim.biomassGl).toFixed(4)} more g/L to reach harvest threshold`}
-          </p>
-        </div>
-      </div>
-
-      {/* Log a harvest */}
-      <div className="bg-card border border-card-border rounded-xl p-4 space-y-4">
-        <p className="text-sm font-semibold text-foreground">Log a Harvest</p>
-
-        <div className="flex gap-2">
-          <Input
-            value={userName}
-            onChange={(e) => setUserName(e.target.value)}
-            placeholder="Your name"
-            className="max-w-[160px] text-sm"
-          />
-          <span className="text-xs text-muted-foreground self-center">cultivator</span>
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex justify-between text-xs">
-            <span className="text-muted-foreground">Volume to harvest</span>
-            <span className="font-mono font-medium text-foreground">{volumeL} L <span className="text-muted-foreground">of 40L</span></span>
-          </div>
-          <Slider
-            value={[volumeL]}
-            min={1}
-            max={40}
-            step={1}
-            onValueChange={([v]) => setVolumeL(v)}
-          />
-        </div>
-
-        {/* Live preview */}
-        <div className="bg-muted/40 rounded-lg p-3 space-y-2">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Yield Preview</p>
-          <div className="grid grid-cols-2 gap-2 text-sm">
-            <div>
-              <span className="text-muted-foreground">Raw biomass</span>
-              <span className="ml-2 font-mono font-semibold text-foreground">{fmt(preview.rawBiomassG)}g</span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Dry powder</span>
-              <span className="ml-2 font-mono font-semibold text-primary">{fmt(preview.dryWeightG)}g</span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Protein</span>
-              <span className="ml-2 font-mono font-semibold text-violet-600">{fmt(preview.proteinG)}g</span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Phycocyanin</span>
-              <span className="ml-2 font-mono font-semibold text-cyan-600">{fmt(preview.phycocyaninMg)}mg</span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Calories</span>
-              <span className="ml-2 font-mono font-semibold text-amber-600">{fmt(preview.caloriesKcal, 0)} kcal</span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Market value</span>
-              <span className="ml-2 font-mono font-semibold text-green-600">${fmt(preview.marketValueUsd, 2)}</span>
-            </div>
-          </div>
-        </div>
-
-        <Textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Notes — filter method, quality observations, colour..."
-          rows={2}
-          className="text-sm resize-none"
-        />
-
-        <Button
-          onClick={handleLog}
-          disabled={saving || saved}
-          className="w-full gap-2 bg-primary hover:bg-primary/90 text-primary-foreground"
-        >
-          <AnimatePresence mode="wait">
-            {saved ? (
-              <motion.span key="saved" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-2">
-                <CheckCircle className="h-4 w-4" /> Harvest Logged!
-              </motion.span>
-            ) : (
-              <motion.span key="log" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-2">
-                <Plus className="h-4 w-4" /> {saving ? "Saving..." : "Log This Harvest"}
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </Button>
-      </div>
-
-      {/* Cumulative Stats */}
-      {stats && (
-        <div>
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">All-Time Production</p>
-          <div className="grid grid-cols-2 gap-3">
-            <StatCard label="Total Harvests" value={String(stats.totalHarvests)} unit="runs" color="text-foreground" />
-            <StatCard label="Dry Spirulina" value={fmt(stats.totalDryWeightG)} unit="grams produced" color="text-primary" />
-            <StatCard label="Protein Yield" value={fmt(stats.totalProteinG)} unit="grams protein" color="text-violet-600" />
-            <StatCard label="Phycocyanin" value={fmt(stats.totalPhycocyaninMg)} unit="mg pigment" color="text-cyan-600" />
-          </div>
-          {stats.totalDryWeightG > 0 && (
-            <div className="mt-3 bg-green-50 border border-green-200 rounded-xl p-4 flex items-center justify-between">
-              <div>
-                <p className="text-sm font-semibold text-green-800">Estimated Total Value</p>
-                <p className="text-xs text-green-600">at $25/kg retail (premium Spirulina)</p>
-              </div>
-              <p className="font-mono text-2xl font-bold text-green-700">
-                ${fmt((stats.totalDryWeightG / 1000) * 25, 2)}
-              </p>
-            </div>
-          )}
+      {/* Confirmation Banner */}
+      {savedMsg && (
+        <div className="border border-green-200 bg-green-50 px-4 py-2.5 flex items-center gap-3">
+          <div className="h-2 w-2 rounded-full bg-green-600" />
+          <span className="text-xs font-semibold text-green-800 tracking-wide uppercase">{savedMsg}</span>
         </div>
       )}
 
-      {/* Harvest history */}
-      <div>
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">Harvest History</p>
-        {loadingHarvests ? (
-          <div className="space-y-2">
-            {[1, 2].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
-          </div>
-        ) : harvests.length === 0 ? (
-          <div className="text-center py-10 text-muted-foreground text-sm border border-dashed border-border rounded-xl">
-            No harvests logged yet. Log your first harvest above.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {harvests.map((h) => (
-              <motion.div
-                key={h.id}
-                layout
-                className="bg-card border border-card-border rounded-xl overflow-hidden"
-              >
-                <button
-                  className="w-full px-4 py-3 flex items-center gap-3 text-left"
-                  onClick={() => setExpanded(expanded === h.id ? null : h.id)}
-                >
-                  <div className="h-8 w-8 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
-                    <FlaskConical className="h-4 w-4 text-primary" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-foreground">{h.userName}</span>
-                      <span className="text-xs text-muted-foreground">·</span>
-                      <span className="text-xs text-muted-foreground">{h.volumeLHarvested}L @ {h.biomassGl.toFixed(3)} g/L</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">{new Date(h.harvestedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
-                  </div>
-                  <div className="text-right flex-shrink-0">
-                    <p className="font-mono text-sm font-bold text-primary">{fmt(h.dryWeightG)}g</p>
-                    <p className="text-xs text-muted-foreground">dry weight</p>
-                  </div>
-                  {expanded === h.id ? <ChevronUp className="h-4 w-4 text-muted-foreground flex-shrink-0" /> : <ChevronDown className="h-4 w-4 text-muted-foreground flex-shrink-0" />}
-                </button>
+      {/* Harvest Readiness */}
+      <div className={`border px-4 py-2.5 flex items-center gap-3 ${atGoodDensity ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50"}`}>
+        <div className={`h-2 w-2 rounded-full flex-shrink-0 ${atGoodDensity ? "bg-green-600" : "bg-amber-500"}`} />
+        <div>
+          <span className={`text-[10px] tracking-[0.14em] uppercase font-semibold ${atGoodDensity ? "text-green-700" : "text-amber-700"}`}>
+            {atGoodDensity ? "Harvest Threshold Met" : "Below Harvest Threshold"}
+          </span>
+          <span className="text-[10px] text-muted-foreground ml-3">
+            Current density: {sim.biomassGl.toFixed(4)} g/L
+            {atGoodDensity
+              ? " — above 0.8 g/L minimum. Harvest viable."
+              : ` — requires ${(0.8 - sim.biomassGl).toFixed(4)} additional g/L.`}
+          </span>
+        </div>
+      </div>
 
-                <AnimatePresence>
-                  {expanded === h.id && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="px-4 pb-4 grid grid-cols-3 gap-3 border-t border-border pt-3">
-                        <div className="text-center">
-                          <p className="font-mono text-sm font-bold text-violet-600">{fmt(h.proteinG)}g</p>
-                          <p className="text-xs text-muted-foreground">protein</p>
-                        </div>
-                        <div className="text-center">
-                          <p className="font-mono text-sm font-bold text-cyan-600">{fmt(h.phycocyaninMg)}mg</p>
-                          <p className="text-xs text-muted-foreground">phycocyanin</p>
-                        </div>
-                        <div className="text-center">
-                          <p className="font-mono text-sm font-bold text-green-600">${fmt((h.dryWeightG / 1000) * 25, 2)}</p>
-                          <p className="text-xs text-muted-foreground">market value</p>
-                        </div>
-                        {h.notes && (
-                          <div className="col-span-3 bg-muted/40 rounded-lg p-2 text-xs text-muted-foreground">
-                            {h.notes}
-                          </div>
-                        )}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            ))}
+      {/* Log Form */}
+      <div className="border border-slate-200">
+        <div className="inst-header">Log Harvest Event</div>
+        <div className="bg-white p-4 space-y-4">
+          <div className="flex items-center gap-3">
+            <label className="text-[10px] tracking-[0.14em] uppercase text-muted-foreground font-medium w-28 flex-shrink-0">Cultivator</label>
+            <Input
+              value={userName}
+              onChange={(e) => setUserName(e.target.value)}
+              placeholder="Name"
+              className="max-w-[200px] text-sm rounded-none border-slate-300"
+            />
           </div>
-        )}
+
+          <div className="space-y-2">
+            <div className="flex justify-between">
+              <label className="text-[10px] tracking-[0.14em] uppercase text-muted-foreground font-medium">
+                Volume Extracted
+              </label>
+              <span className="font-mono text-sm font-bold text-foreground">{volumeL} L <span className="text-muted-foreground font-normal text-xs">of 40L vessel</span></span>
+            </div>
+            <Slider
+              value={[volumeL]}
+              min={1}
+              max={40}
+              step={1}
+              onValueChange={([v]) => setVolumeL(v)}
+            />
+          </div>
+
+          {/* Yield Preview Table */}
+          <div className="border border-slate-100">
+            <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-200">
+              <span className="text-[9px] tracking-[0.18em] uppercase text-muted-foreground font-medium">
+                Projected Yield — Live Preview
+              </span>
+            </div>
+            <table className="w-full text-xs">
+              <tbody className="divide-y divide-slate-100">
+                <tr>
+                  <td className="px-3 py-2 text-muted-foreground">Raw Biomass (wet weight)</td>
+                  <td className="px-3 py-2 font-mono font-bold text-foreground text-right">{fmt(preview.rawBiomassG)} g</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2 text-muted-foreground">Dry Powder Yield (92% efficiency)</td>
+                  <td className="px-3 py-2 font-mono font-bold text-primary text-right">{fmt(preview.dryWeightG)} g</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2 text-muted-foreground">Protein Content (65% of dry weight)</td>
+                  <td className="px-3 py-2 font-mono font-bold text-foreground text-right">{fmt(preview.proteinG)} g</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2 text-muted-foreground">Phycocyanin Pigment (15% of dry weight)</td>
+                  <td className="px-3 py-2 font-mono font-bold text-foreground text-right">{fmt(preview.phycocyaninMg)} mg</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2 text-muted-foreground">Caloric Value</td>
+                  <td className="px-3 py-2 font-mono font-bold text-foreground text-right">{fmt(preview.caloriesKcal, 0)} kcal</td>
+                </tr>
+                <tr className="bg-green-50">
+                  <td className="px-3 py-2 text-muted-foreground">Estimated Market Value ($25/kg retail)</td>
+                  <td className="px-3 py-2 font-mono font-bold text-primary text-right">${fmt(preview.marketValueUsd, 2)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[10px] tracking-[0.14em] uppercase text-muted-foreground font-medium block">
+              Operator Notes (optional)
+            </label>
+            <Textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Filter method, quality observations, colour assessment, anomalies..."
+              rows={2}
+              className="text-sm resize-none rounded-none border-slate-300"
+            />
+          </div>
+
+          <div className="border-t border-slate-100 pt-3 flex justify-end">
+            <Button
+              onClick={handleLog}
+              disabled={saving}
+              className="rounded-none bg-primary hover:bg-primary/90 text-white text-[10px] tracking-wider uppercase px-6"
+            >
+              {saving ? "Submitting..." : "Record Harvest"}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Cumulative Stats */}
+      {stats && stats.totalHarvests > 0 && (
+        <div className="border border-slate-200">
+          <div className="inst-header">Cumulative Production Summary</div>
+          <div className="bg-white">
+            <table className="w-full text-xs">
+              <tbody className="divide-y divide-slate-100">
+                <tr>
+                  <td className="px-4 py-2.5 text-muted-foreground">Total Harvest Events</td>
+                  <td className="px-4 py-2.5 font-mono font-bold text-foreground text-right">{stats.totalHarvests}</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2.5 text-muted-foreground">Total Dry Spirulina Powder</td>
+                  <td className="px-4 py-2.5 font-mono font-bold text-primary text-right">{fmt(stats.totalDryWeightG)} g</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2.5 text-muted-foreground">Total Protein Produced</td>
+                  <td className="px-4 py-2.5 font-mono font-bold text-foreground text-right">{fmt(stats.totalProteinG)} g</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2.5 text-muted-foreground">Total Phycocyanin Pigment</td>
+                  <td className="px-4 py-2.5 font-mono font-bold text-foreground text-right">{fmt(stats.totalPhycocyaninMg)} mg</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2.5 text-muted-foreground">Average Biomass Density at Harvest</td>
+                  <td className="px-4 py-2.5 font-mono font-bold text-foreground text-right">{fmt(stats.avgBiomassGl, 4)} g/L</td>
+                </tr>
+                <tr className="bg-green-50">
+                  <td className="px-4 py-2.5 font-medium text-foreground">Estimated Total Market Value</td>
+                  <td className="px-4 py-2.5 font-mono font-bold text-primary text-right text-sm">
+                    ${fmt((stats.totalDryWeightG / 1000) * 25, 2)} USD
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Harvest History */}
+      <div className="border border-slate-200">
+        <div className="inst-header flex items-center justify-between">
+          <span>Harvest Event Register</span>
+          <span className="font-mono text-blue-200 text-[9px]">{harvests.length} records</span>
+        </div>
+        <div className="bg-white">
+          {loadingHarvests ? (
+            <div className="p-4 space-y-2">
+              {[1, 2].map((i) => <div key={i} className="h-10 bg-slate-100 animate-pulse" />)}
+            </div>
+          ) : harvests.length === 0 ? (
+            <p className="px-4 py-5 text-xs text-muted-foreground">
+              No harvest events recorded. Submit the first harvest above.
+            </p>
+          ) : (
+            <>
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200">
+                    <th className="text-left px-4 py-2 text-[10px] tracking-[0.12em] uppercase text-muted-foreground font-medium">Date / Time</th>
+                    <th className="text-left px-4 py-2 text-[10px] tracking-[0.12em] uppercase text-muted-foreground font-medium">Cultivator</th>
+                    <th className="text-right px-4 py-2 text-[10px] tracking-[0.12em] uppercase text-muted-foreground font-medium">Volume</th>
+                    <th className="text-right px-4 py-2 text-[10px] tracking-[0.12em] uppercase text-muted-foreground font-medium">Density</th>
+                    <th className="text-right px-4 py-2 text-[10px] tracking-[0.12em] uppercase text-muted-foreground font-medium">Dry Yield</th>
+                    <th className="px-4 py-2"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {harvests.map((h) => (
+                    <>
+                      <tr
+                        key={h.id}
+                        className="cursor-pointer hover:bg-slate-50 transition-colors"
+                        onClick={() => setExpandedId(expandedId === h.id ? null : h.id)}
+                      >
+                        <td className="px-4 py-2.5 text-muted-foreground font-mono text-[10px]">
+                          {new Date(h.harvestedAt).toLocaleString(undefined, {
+                            month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit"
+                          })}
+                        </td>
+                        <td className="px-4 py-2.5 text-foreground font-medium">{h.userName}</td>
+                        <td className="px-4 py-2.5 font-mono text-muted-foreground text-right">{h.volumeLHarvested}L</td>
+                        <td className="px-4 py-2.5 font-mono text-muted-foreground text-right">{h.biomassGl.toFixed(3)} g/L</td>
+                        <td className="px-4 py-2.5 font-mono font-bold text-primary text-right">{fmt(h.dryWeightG)}g</td>
+                        <td className="px-4 py-2.5 text-muted-foreground text-right text-[10px]">
+                          {expandedId === h.id ? "▲" : "▼"}
+                        </td>
+                      </tr>
+                      {expandedId === h.id && (
+                        <tr key={`${h.id}-detail`} className="bg-slate-50">
+                          <td colSpan={6} className="px-4 py-3">
+                            <div className="grid grid-cols-3 gap-4 text-[11px] mb-2">
+                              <div>
+                                <span className="text-muted-foreground">Protein</span>
+                                <span className="font-mono font-bold text-foreground ml-2">{fmt(h.proteinG)}g</span>
+                              </div>
+                              <div>
+                                <span className="text-muted-foreground">Phycocyanin</span>
+                                <span className="font-mono font-bold text-foreground ml-2">{fmt(h.phycocyaninMg)}mg</span>
+                              </div>
+                              <div>
+                                <span className="text-muted-foreground">Market Value</span>
+                                <span className="font-mono font-bold text-primary ml-2">${fmt((h.dryWeightG / 1000) * 25, 2)}</span>
+                              </div>
+                            </div>
+                            {h.notes && (
+                              <p className="text-[10px] text-muted-foreground border-t border-slate-200 pt-2 mt-1">
+                                <span className="font-medium text-foreground">Notes:</span> {h.notes}
+                              </p>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

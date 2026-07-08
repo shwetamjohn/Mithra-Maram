@@ -10,7 +10,6 @@ import CultureHealth from "@/pages/CultureHealth";
 import B2BScaler from "@/pages/B2BScaler";
 import HarvestLog from "@/pages/HarvestLog";
 import { useReactorSimulation } from "@/hooks/useReactorSimulation";
-import { Activity, Leaf, MessageCircle, Camera, Building2, FlaskConical } from "lucide-react";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,102 +18,124 @@ const queryClient = new QueryClient({
 });
 
 const NAV_ITEMS = [
-  { path: "/", label: "Dashboard", icon: Activity },
-  { path: "/eco-journal", label: "Eco Log", icon: Leaf },
-  { path: "/chat", label: "Whisperer", icon: MessageCircle },
-  { path: "/culture-health", label: "Health", icon: Camera },
-  { path: "/harvests", label: "Harvests", icon: FlaskConical },
-  { path: "/b2b-scaler", label: "B2B Scale", icon: Building2 },
+  { path: "/", label: "Reactor Dashboard" },
+  { path: "/eco-journal", label: "Eco Impact Log" },
+  { path: "/chat", label: "Algae Whisperer" },
+  { path: "/culture-health", label: "Culture Health" },
+  { path: "/harvests", label: "Harvest Register" },
+  { path: "/b2b-scaler", label: "B2B Scaler" },
 ];
 
-function BottomNav() {
+function TopBanner() {
+  const sim = useReactorSimulation();
+  return (
+    <div className="bg-[#0f2c59] text-white flex-shrink-0 border-b border-[#1a3a6e]">
+      <div className="px-4 md:px-6 py-2.5 flex items-center justify-between">
+        <div className="flex items-baseline gap-3 min-w-0">
+          <span className="text-[11px] font-bold tracking-[0.22em] uppercase text-white whitespace-nowrap">
+            Mithra Maram
+          </span>
+          <span className="hidden sm:block text-[9px] tracking-[0.12em] uppercase text-blue-300 truncate">
+            Decentralized Biological Carbon Accounting Matrix
+          </span>
+        </div>
+        <div className="flex items-center gap-3 flex-shrink-0 ml-4">
+          <span className="text-[9px] tracking-[0.15em] uppercase text-blue-300 font-mono hidden md:block">
+            {sim.biomassGl.toFixed(4)} g/L · pH {sim.pH.toFixed(2)}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse" />
+            <span className="text-[9px] tracking-[0.18em] uppercase text-green-300 font-medium">Live</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MobileNav() {
   const [location] = useLocation();
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur border-t border-border">
-      <div className="flex items-stretch max-w-2xl mx-auto">
-        {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
-          const active = location === path;
-          return (
-            <Link
-              key={path}
-              href={path}
-              className={`flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 transition-colors ${active ? "text-emerald-400" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              <Icon className={`h-5 w-5 ${active ? "text-emerald-400" : ""}`} />
-              <span className="text-[9px] uppercase tracking-wider leading-none">{label}</span>
-            </Link>
-          );
-        })}
-      </div>
+    <nav className="flex md:hidden bg-[#0a2245] border-b border-[#1a3a6e] overflow-x-auto no-scrollbar flex-shrink-0">
+      {NAV_ITEMS.map(({ path, label }) => {
+        const active = location === path;
+        return (
+          <Link
+            key={path}
+            href={path}
+            className={`px-3 py-2.5 text-[9px] tracking-[0.14em] uppercase font-medium whitespace-nowrap border-b-2 transition-colors flex-shrink-0 ${
+              active
+                ? "border-white text-white"
+                : "border-transparent text-blue-400 hover:text-blue-200"
+            }`}
+          >
+            {label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
 
 function SidebarNav() {
   const [location] = useLocation();
+  const sim = useReactorSimulation();
   return (
-    <aside className="hidden md:flex flex-col w-52 border-r border-border bg-sidebar h-screen sticky top-0 p-4 gap-1 flex-shrink-0">
-      <div className="mb-4 px-2">
-        <div className="text-sm font-bold text-primary tracking-tight">Mithra Maram</div>
-        <div className="text-xs text-muted-foreground">Digital Twin Platform</div>
+    <aside className="hidden md:flex flex-col w-52 bg-[#0f2c59] h-screen sticky top-0 flex-shrink-0 border-r border-[#1a3a6e]">
+      <div className="px-4 py-3 border-b border-[#1a3a6e]">
+        <p className="text-[9px] tracking-[0.2em] uppercase text-blue-400 font-medium">Module Navigation</p>
       </div>
-      {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
-        const active = location === path;
-        return (
-          <Link
-            key={path}
-            href={path}
-            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${active ? "bg-emerald-950/50 text-emerald-400 border border-emerald-500/20" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}
-          >
-            <Icon className="h-4 w-4" />
-            {label}
-          </Link>
-        );
-      })}
-      <div className="mt-auto pt-4 border-t border-border">
-        <LiveIndicator />
+      <nav className="flex-1 py-1 overflow-y-auto">
+        {NAV_ITEMS.map(({ path, label }) => {
+          const active = location === path;
+          return (
+            <Link
+              key={path}
+              href={path}
+              className={`flex items-center px-4 py-2.5 text-[11px] tracking-[0.06em] border-l-2 transition-colors ${
+                active
+                  ? "border-white bg-white/10 text-white font-semibold"
+                  : "border-transparent text-blue-300 hover:bg-white/5 hover:text-white hover:border-blue-400"
+              }`}
+            >
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="border-t border-[#1a3a6e] p-4 space-y-2">
+        <p className="text-[9px] tracking-[0.2em] uppercase text-blue-400 font-medium">System Status</p>
+        <div className="flex items-center gap-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse" />
+          <span className="text-[9px] tracking-[0.15em] uppercase text-green-300">Simulation Active</span>
+        </div>
+        <div className="font-mono text-xs text-white">{sim.biomassGl.toFixed(4)} g/L</div>
+        <div className="font-mono text-[10px] text-blue-300">pH {sim.pH.toFixed(2)}</div>
+        <div className="font-mono text-[10px] text-blue-400">{sim.elapsedSeconds}s uptime</div>
       </div>
     </aside>
   );
 }
 
-function LiveIndicator() {
-  const sim = useReactorSimulation();
-  return (
-    <div className="px-3 py-2 rounded-lg bg-muted/50 space-y-1">
-      <div className="flex items-center gap-2">
-        <span className="relative flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-        </span>
-        <span className="text-xs text-primary font-mono font-medium">SIMULATION LIVE</span>
-      </div>
-      <div className="text-xs text-muted-foreground font-mono">
-        {sim.biomassGl.toFixed(4)} g/L
-      </div>
-      <div className="text-xs text-muted-foreground font-mono">
-        pH {sim.pH.toFixed(2)}
-      </div>
-    </div>
-  );
-}
-
 function AppShell() {
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
-      <SidebarNav />
-      <main className="flex-1 pb-20 md:pb-0 overflow-y-auto">
-        <Switch>
-          <Route path="/" component={Dashboard} />
-          <Route path="/eco-journal" component={EcoJournal} />
-          <Route path="/chat" component={Chat} />
-          <Route path="/culture-health" component={CultureHealth} />
-          <Route path="/harvests" component={HarvestLog} />
-          <Route path="/b2b-scaler" component={B2BScaler} />
-          <Route component={NotFound} />
-        </Switch>
-      </main>
-      <BottomNav />
+    <div className="min-h-screen bg-background flex flex-col">
+      <TopBanner />
+      <MobileNav />
+      <div className="flex flex-1 overflow-hidden">
+        <SidebarNav />
+        <main className="flex-1 overflow-y-auto">
+          <Switch>
+            <Route path="/" component={Dashboard} />
+            <Route path="/eco-journal" component={EcoJournal} />
+            <Route path="/chat" component={Chat} />
+            <Route path="/culture-health" component={CultureHealth} />
+            <Route path="/harvests" component={HarvestLog} />
+            <Route path="/b2b-scaler" component={B2BScaler} />
+            <Route component={NotFound} />
+          </Switch>
+        </main>
+      </div>
     </div>
   );
 }
