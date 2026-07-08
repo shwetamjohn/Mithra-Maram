@@ -53,7 +53,7 @@ function SidebarNav() {
   return (
     <aside className="hidden md:flex flex-col w-52 border-r border-border bg-sidebar h-screen sticky top-0 p-4 gap-1 flex-shrink-0">
       <div className="mb-4 px-2">
-        <div className="text-sm font-bold text-emerald-400 tracking-tight">AEROALGAE</div>
+        <div className="text-sm font-bold text-primary tracking-tight">Mithra Maram</div>
         <div className="text-xs text-muted-foreground">Digital Twin Platform</div>
       </div>
       {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
@@ -85,7 +85,7 @@ function LiveIndicator() {
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
           <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
         </span>
-        <span className="text-xs text-emerald-400 font-mono">SIMULATION LIVE</span>
+        <span className="text-xs text-primary font-mono font-medium">SIMULATION LIVE</span>
       </div>
       <div className="text-xs text-muted-foreground font-mono">
         {sim.biomassGl.toFixed(4)} g/L

@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 
-document.documentElement.classList.add("dark");
+// Light mode — remove any dark class
+document.documentElement.classList.remove("dark");
 
 createRoot(document.getElementById("root")!).render(<App />);

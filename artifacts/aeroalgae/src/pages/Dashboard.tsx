@@ -34,7 +34,7 @@ export default function Dashboard() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-foreground tracking-tight">AEROALGAE CONTROL</h1>
+          <h1 className="text-xl font-bold text-foreground tracking-tight">Mithra Maram</h1>
           <p className="text-xs text-muted-foreground">40L Spirulina Bioreactor — Simulation Mode</p>
         </div>
         <div className="flex items-center gap-2">
@@ -42,7 +42,7 @@ export default function Dashboard() {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
           </span>
-          <span className="text-xs text-emerald-400 font-mono">LIVE</span>
+          <span className="text-xs text-primary font-medium">LIVE</span>
         </div>
       </div>
 

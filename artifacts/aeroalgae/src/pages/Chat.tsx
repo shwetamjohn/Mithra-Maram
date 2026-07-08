@@ -11,9 +11,9 @@ import { Send, Bot, User, Cpu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-const WELCOME_MESSAGE = `Greetings, human. I'm the Algae Whisperer — a Senior Bioprocess Engineer with deep expertise in photobioreactor dynamics, Spirulina cultivation, and the fascinating biochemistry of cyanobacteria. I have real-time access to your reactor's telemetry.
+const WELCOME_MESSAGE = `Hello! I'm the Mithra Maram Algae Whisperer — your senior bioprocess engineer specialising in Spirulina cultivation, photobioreactor dynamics, and carbon sequestration. I have live access to your reactor's telemetry right now.
 
-Ask me anything: reactor health, pH dynamics, CO2 fixation chemistry, harvest timing, nutrient management — I've seen it all. What would you like to know about your bioreactor today?`;
+Ask me anything: reactor health, pH dynamics, CO2 fixation chemistry, harvest timing, nutrient management, or how to scale commercially. What would you like to explore?`;
 
 export default function Chat() {
   const [input, setInput] = useState("");
@@ -69,7 +69,7 @@ export default function Chat() {
         </div>
         <div>
           <h1 className="text-sm font-bold text-foreground">Algae Whisperer</h1>
-          <p className="text-xs text-muted-foreground">Senior Bioprocess Engineer · Reactor context: pH {sim.pH.toFixed(2)} · {sim.biomassGl.toFixed(3)} g/L</p>
+          <p className="text-xs text-muted-foreground">AI Bioprocess Expert · pH {sim.pH.toFixed(2)} · {sim.biomassGl.toFixed(3)} g/L live</p>
         </div>
         <div className="ml-auto flex items-center gap-1.5">
           <Cpu className="h-3 w-3 text-emerald-400" />
