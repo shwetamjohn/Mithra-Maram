@@ -20,6 +20,8 @@ tags:
     description: Culture health image classification
   - name: b2b-scaler
     description: B2B corporate CO2 scaling tool
+  - name: harvests
+    description: Harvest log and biomass production tracking
 
 paths:
   /healthz:
@@ -201,6 +203,51 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CultureHealthResult"
+
+  /harvests:
+    get:
+      operationId: listHarvests
+      tags: [harvests]
+      summary: List all harvest records
+      responses:
+        "200":
+          description: List of harvest records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HarvestRecord"
+    post:
+      operationId: logHarvest
+      tags: [harvests]
+      summary: Log a new harvest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HarvestInput"
+      responses:
+        "201":
+          description: Created harvest record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HarvestRecord"
+
+  /harvests/stats:
+    get:
+      operationId: getHarvestStats
+      tags: [harvests]
+      summary: Get cumulative harvest statistics
+      responses:
+        "200":
+          description: Aggregate harvest stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HarvestStats"
 
   /b2b-scaler/workspace-types:
     get:
@@ -513,6 +560,61 @@ components:
           type: string
         customOccupancy:
           type: ["integer", "null"]
+
+    HarvestInput:
+      type: object
+      required: [biomassGl, volumeLHarvested]
+      properties:
+        userName:
+          type: string
+          default: "Cultivator"
+        biomassGl:
+          type: number
+          description: Biomass density at harvest time (g/L)
+        volumeLHarvested:
+          type: number
+          description: Volume of culture harvested (L)
+        notes:
+          type: ["string", "null"]
+
+    HarvestRecord:
+      type: object
+      required: [id, userName, biomassGl, volumeLHarvested, dryWeightG, proteinG, phycocyaninMg, harvestedAt]
+      properties:
+        id:
+          type: integer
+        userName:
+          type: string
+        biomassGl:
+          type: number
+        volumeLHarvested:
+          type: number
+        dryWeightG:
+          type: number
+        proteinG:
+          type: number
+        phycocyaninMg:
+          type: number
+        notes:
+          type: ["string", "null"]
+        harvestedAt:
+          type: string
+          format: date-time
+
+    HarvestStats:
+      type: object
+      required: [totalHarvests, totalDryWeightG, totalProteinG, totalPhycocyaninMg, avgBiomassGl]
+      properties:
+        totalHarvests:
+          type: integer
+        totalDryWeightG:
+          type: number
+        totalProteinG:
+          type: number
+        totalPhycocyaninMg:
+          type: number
+        avgBiomassGl:
+          type: number
 
     B2BScalerResult:
       type: object

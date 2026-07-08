@@ -31,6 +31,9 @@ import type {
   EcoEntryInput,
   EcoTextAnalysisInput,
   EcoTextAnalysisResult,
+  HarvestInput,
+  HarvestRecord,
+  HarvestStats,
   HealthStatus,
   LeaderboardEntry,
   ReactorState,
@@ -872,6 +875,231 @@ export const useAnalyzeCultureHealth = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getAnalyzeCultureHealthMutationOptions(options));
     }
+
+export const getListHarvestsUrl = () => {
+
+
+
+
+  return `/api/harvests`
+}
+
+/**
+ * @summary List all harvest records
+ */
+export const listHarvests = async ( options?: RequestInit): Promise<HarvestRecord[]> => {
+
+  return customFetch<HarvestRecord[]>(getListHarvestsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListHarvestsQueryKey = () => {
+    return [
+    `/api/harvests`
+    ] as const;
+    }
+
+
+export const getListHarvestsQueryOptions = <TData = Awaited<ReturnType<typeof listHarvests>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listHarvests>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListHarvestsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listHarvests>>> = ({ signal }) => listHarvests({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listHarvests>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListHarvestsQueryResult = NonNullable<Awaited<ReturnType<typeof listHarvests>>>
+export type ListHarvestsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all harvest records
+ */
+
+export function useListHarvests<TData = Awaited<ReturnType<typeof listHarvests>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listHarvests>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListHarvestsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getLogHarvestUrl = () => {
+
+
+
+
+  return `/api/harvests`
+}
+
+/**
+ * @summary Log a new harvest
+ */
+export const logHarvest = async (harvestInput: HarvestInput, options?: RequestInit): Promise<HarvestRecord> => {
+
+  return customFetch<HarvestRecord>(getLogHarvestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      harvestInput,)
+  }
+);}
+
+
+
+
+export const getLogHarvestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logHarvest>>, TError,{data: BodyType<HarvestInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof logHarvest>>, TError,{data: BodyType<HarvestInput>}, TContext> => {
+
+const mutationKey = ['logHarvest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logHarvest>>, {data: BodyType<HarvestInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  logHarvest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogHarvestMutationResult = NonNullable<Awaited<ReturnType<typeof logHarvest>>>
+    export type LogHarvestMutationBody = BodyType<HarvestInput>
+    export type LogHarvestMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Log a new harvest
+ */
+export const useLogHarvest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logHarvest>>, TError,{data: BodyType<HarvestInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof logHarvest>>,
+        TError,
+        {data: BodyType<HarvestInput>},
+        TContext
+      > => {
+      return useMutation(getLogHarvestMutationOptions(options));
+    }
+
+export const getGetHarvestStatsUrl = () => {
+
+
+
+
+  return `/api/harvests/stats`
+}
+
+/**
+ * @summary Get cumulative harvest statistics
+ */
+export const getHarvestStats = async ( options?: RequestInit): Promise<HarvestStats> => {
+
+  return customFetch<HarvestStats>(getGetHarvestStatsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetHarvestStatsQueryKey = () => {
+    return [
+    `/api/harvests/stats`
+    ] as const;
+    }
+
+
+export const getGetHarvestStatsQueryOptions = <TData = Awaited<ReturnType<typeof getHarvestStats>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getHarvestStats>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetHarvestStatsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getHarvestStats>>> = ({ signal }) => getHarvestStats({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getHarvestStats>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetHarvestStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getHarvestStats>>>
+export type GetHarvestStatsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get cumulative harvest statistics
+ */
+
+export function useGetHarvestStats<TData = Awaited<ReturnType<typeof getHarvestStats>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getHarvestStats>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetHarvestStatsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getGetWorkspaceTypesUrl = () => {
 

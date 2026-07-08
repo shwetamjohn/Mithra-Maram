@@ -197,6 +197,48 @@ export const AnalyzeCultureHealthResponse = zod.object({
 
 
 /**
+ * @summary List all harvest records
+ */
+export const ListHarvestsResponseItem = zod.object({
+  "id": zod.number(),
+  "userName": zod.string(),
+  "biomassGl": zod.number(),
+  "volumeLHarvested": zod.number(),
+  "dryWeightG": zod.number(),
+  "proteinG": zod.number(),
+  "phycocyaninMg": zod.number(),
+  "notes": zod.string().nullish(),
+  "harvestedAt": zod.coerce.date()
+})
+export const ListHarvestsResponse = zod.array(ListHarvestsResponseItem)
+
+
+/**
+ * @summary Log a new harvest
+ */
+export const logHarvestBodyUserNameDefault = `Cultivator`;
+
+export const LogHarvestBody = zod.object({
+  "userName": zod.string().default(logHarvestBodyUserNameDefault),
+  "biomassGl": zod.number().describe('Biomass density at harvest time (g\/L)'),
+  "volumeLHarvested": zod.number().describe('Volume of culture harvested (L)'),
+  "notes": zod.string().nullish()
+})
+
+
+/**
+ * @summary Get cumulative harvest statistics
+ */
+export const GetHarvestStatsResponse = zod.object({
+  "totalHarvests": zod.number(),
+  "totalDryWeightG": zod.number(),
+  "totalProteinG": zod.number(),
+  "totalPhycocyaninMg": zod.number(),
+  "avgBiomassGl": zod.number()
+})
+
+
+/**
  * @summary Get available workspace types for B2B scaling
  */
 export const GetWorkspaceTypesResponseItem = zod.object({

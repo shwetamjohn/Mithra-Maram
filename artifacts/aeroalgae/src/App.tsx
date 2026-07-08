@@ -8,8 +8,9 @@ import EcoJournal from "@/pages/EcoJournal";
 import Chat from "@/pages/Chat";
 import CultureHealth from "@/pages/CultureHealth";
 import B2BScaler from "@/pages/B2BScaler";
+import HarvestLog from "@/pages/HarvestLog";
 import { useReactorSimulation } from "@/hooks/useReactorSimulation";
-import { Activity, Leaf, MessageCircle, Camera, Building2 } from "lucide-react";
+import { Activity, Leaf, MessageCircle, Camera, Building2, FlaskConical } from "lucide-react";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { path: "/eco-journal", label: "Eco Log", icon: Leaf },
   { path: "/chat", label: "Whisperer", icon: MessageCircle },
   { path: "/culture-health", label: "Health", icon: Camera },
+  { path: "/harvests", label: "Harvests", icon: FlaskConical },
   { path: "/b2b-scaler", label: "B2B Scale", icon: Building2 },
 ];
 
@@ -107,6 +109,7 @@ function AppShell() {
           <Route path="/eco-journal" component={EcoJournal} />
           <Route path="/chat" component={Chat} />
           <Route path="/culture-health" component={CultureHealth} />
+          <Route path="/harvests" component={HarvestLog} />
           <Route path="/b2b-scaler" component={B2BScaler} />
           <Route component={NotFound} />
         </Switch>

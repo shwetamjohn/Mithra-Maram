@@ -5,6 +5,7 @@ import ecoJournalRouter from "./ecoJournal";
 import chatRouter from "./chat";
 import cultureHealthRouter from "./cultureHealth";
 import b2bScalerRouter from "./b2bScaler";
+import harvestsRouter from "./harvests";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(ecoJournalRouter);
 router.use(chatRouter);
 router.use(cultureHealthRouter);
 router.use(b2bScalerRouter);
+router.use(harvestsRouter);
 
 export default router;

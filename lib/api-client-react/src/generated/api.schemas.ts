@@ -186,6 +186,37 @@ export interface B2BScalerInput {
   customOccupancy?: number | null;
 }
 
+export interface HarvestInput {
+  userName?: string;
+  /** Biomass density at harvest time (g/L) */
+  biomassGl: number;
+  /** Volume of culture harvested (L) */
+  volumeLHarvested: number;
+  /** @nullable */
+  notes?: string | null;
+}
+
+export interface HarvestRecord {
+  id: number;
+  userName: string;
+  biomassGl: number;
+  volumeLHarvested: number;
+  dryWeightG: number;
+  proteinG: number;
+  phycocyaninMg: number;
+  /** @nullable */
+  notes?: string | null;
+  harvestedAt: string;
+}
+
+export interface HarvestStats {
+  totalHarvests: number;
+  totalDryWeightG: number;
+  totalProteinG: number;
+  totalPhycocyaninMg: number;
+  avgBiomassGl: number;
+}
+
 export interface B2BScalerResult {
   workspaceName: string;
   columnsRequired: number;
