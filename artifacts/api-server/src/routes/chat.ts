@@ -6,7 +6,9 @@ import { SendChatMessageBody } from "@workspace/api-zod";
 
 const router = Router();
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+function getOpenAI() {
+  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+}
 
 const SYSTEM_PROMPT = `You are the **Mithra Maram Algae Whisperer** — a senior bioprocess engineer and algae cultivation expert with 20+ years of hands-on experience in photobioreactor design, Spirulina platensis physiology, and industrial-scale carbon sequestration systems.
 
@@ -69,7 +71,7 @@ router.post("/chat/message", async (req, res) => {
 
     await db.insert(chatMessagesTable).values({ role: "user", message });
 
-    const completion = await openai.chat.completions.create({
+    const completion = await getOpenAI().chat.completions.create({
       model: "gpt-4o",
       max_tokens: 600,
       messages: [
